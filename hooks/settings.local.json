@@ -1,0 +1,34 @@
+{
+  "_comment": "Claude Code hook configuration for claude-code-devkit. Copy this to your project's .claude/settings.local.json and customize.",
+  "_docs": "See https://docs.anthropic.com/en/docs/claude-code/hooks for hook documentation.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "command": "node .claude/scripts/safety-check.js",
+        "description": "Block dangerous patterns (SELECT *, hard DELETE, DROP, hardcoded secrets)",
+        "timeout": 5000
+      }
+    ],
+    "Stop": [
+      {
+        "command": "echo '--- Uncommitted Changes ---' && git status --porcelain 2>/dev/null | head -20 && echo '' && echo '--- Doc Freshness ---' && node .claude/scripts/doc-check.js 2>&1",
+        "description": "Show uncommitted changes + doc staleness warnings on session stop"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "command": "node .claude/scripts/rca-check.js",
+        "description": "Warn if editing fragile files without RCA document (optional — add rca-check.js to scripts/)",
+        "timeout": 5000
+      },
+      {
+        "matcher": "Edit|Write",
+        "command": "FILE=\"$CLAUDE_TOOL_INPUT_FILE_PATH\" && if echo \"$FILE\" | grep -qE '\\.(ts|tsx)$'; then if echo \"$FILE\" | grep -q '^client\\|^shared'; then cd client && npx tsc --noEmit --pretty 2>&1 | tail -20; elif echo \"$FILE\" | grep -q '^server\\|^shared'; then cd server && npx tsc --noEmit --pretty 2>&1 | tail -20; fi; fi",
+        "description": "Type-check after editing TypeScript files (customize paths for your project)",
+        "timeout": 30000
+      }
+    ]
+  }
+}

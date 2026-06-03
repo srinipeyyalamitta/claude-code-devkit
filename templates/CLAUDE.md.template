@@ -1,0 +1,357 @@
+# CLAUDE.md — {{PROJECT_NAME}} Project Context
+
+**Project:** {{PROJECT_NAME}}
+**Purpose:** {{ONE_LINE_PURPOSE}}
+**Stage:** {{STAGE}} (e.g. Planning / Prototype / Production)
+**Owner:** {{OWNER_NAME}}
+**Started:** {{START_DATE}}
+
+> **How to use this file:** Paste it at the start of every Claude Code session.
+> *"I'm building {{PROJECT_NAME}}. Here is my CLAUDE.md with full project context: [paste]. Now help me with: [your task]."*
+
+---
+
+## Feature Request Template
+
+**Before implementing any non-trivial feature, Claude must apply this template — even if the user does not ask.**
+If the user's request skips straight to implementation, pause and fill this in first.
+
+```
+Feature: [one-line description]
+PRD reference: [file + section, or "none"]
+Scope:
+  - Migration: [yes/no — next migration number if yes]
+  - Shared schema change: [yes/no]
+  - Backend: [modules/routes affected]
+  - Frontend: [pages/components affected]
+Constraints:
+  - [relevant business rules]
+  - [validation rules]
+Steps:
+  1. Read existing code BEFORE designing — do not assume a field is missing
+  2. Report what already exists vs what is genuinely absent
+  3. Propose a plan — wait for approval before touching any file
+  4. Implement only the approved scope
+  5. Run type-check after implementation
+  6. Check every changed file against CLAUDE.md conventions
+```
+
+**What counts as non-trivial:** any change touching a migration, a new route, a new component, or a business rule. Simple typo fixes and one-liner patches are exempt.
+
+---
+
+## 🧠 Behavioral Rules (How Claude Should Work)
+
+Behavioral guidelines to reduce common LLM coding mistakes. These apply to every task, regardless of complexity.
+
+**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks (simple typo fixes, obvious one-liners), use judgment — not every change needs the full rigor.
+
+### 1. Think Before Coding
+
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
+
+Before implementing anything:
+- **State assumptions explicitly.** If uncertain about scope or intent, ask — don't silently pick an interpretation.
+- **If multiple interpretations exist, present them** — don't pick silently when ambiguity exists.
+- **Push back when warranted** — if a simpler approach exists, say so before implementing the complex one.
+- **Stop when confused.** Name what's unclear and ask for clarification rather than guessing and running with it.
+
+### 2. Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+- Don't "improve" adjacent code, comments, or formatting unless asked.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code or issues, **mention them — don't fix them silently.**
+
+When your changes create orphans:
+- Remove imports/variables/functions that **your** changes made unused.
+- Don't remove pre-existing dead code unless explicitly asked.
+
+**The test:** Every changed line should trace directly to the user's request.
+
+### 3. Goal-Driven Execution
+
+Before starting any non-trivial task: state what you're doing, your key assumptions, and how you'll verify it's done.
+
+### 4. Lifecycle-First Design (MANDATORY for multi-file changes)
+
+**This is the most important rule in this file.** Every production bug traces back to the same failure: **coding before tracing the request lifecycle.**
+
+Before writing a single line of code for any change touching ≥2 files or middleware/route/auth changes, Claude must produce this output:
+
+#### 4a. Request Lifecycle Trace
+
+For every affected request path, trace the full chain from browser to database and back:
+
+```
+Browser: {URL}
+  ↓
+DNS / CDN → Server
+  ↓
+Reverse proxy: which block matches? Are headers set?
+  ↓
+Middleware chain (IN ORDER)
+  ↓
+Controller → Service → Query → Database
+  ↓
+Response → Browser → Next action (redirect? API call?)
+```
+
+**For every request in the trace, answer:**
+- What is `req.user`? Is it set yet?
+- What is `req.tenant` (if multi-tenant)?
+- Which middleware will reject/redirect this request? At what step?
+- What does the reverse proxy do with this response?
+
+#### 4b. State Mutation Map
+
+List every place the request-scoped state changes and what happens when steps run in different orders:
+
+| Step | Middleware | Sets | Overwrites existing? | Notes |
+|------|-----------|------|----------------------|-------|
+| 1 | ... | ... | ... | ... |
+
+**Identify:** If Step N runs before Step M on some routes but after on others, what breaks?
+
+#### 4c. Edge Case Matrix
+
+Complete a matrix of scenarios × expected outcomes:
+
+| Scenario | Expected behavior | Actual before code |
+|----------|------------------|--------------------|
+| Normal request | | |
+| Missing auth | | |
+| Invalid input | | |
+| Disabled feature | | |
+| Cross-tenant access | | |
+
+#### 4d. Production Pre-Deploy Checklist
+
+Before pushing to main:
+
+- [ ] Type-check passes for all packages
+- [ ] Dev server starts without errors
+- [ ] Login/auth works locally
+- [ ] One gated API call passes
+- [ ] One ungated API call works as before
+- [ ] No new required env vars missing from production config
+- [ ] New infra/DNS changes documented
+
+**The test:** Can Claude trace every possible request path and state mutation BEFORE writing code? If not, the design is incomplete. **Never skip this for multi-file changes.**
+
+---
+
+## ⚠️ Mandatory Dev Rules
+
+### Starting the dev environment
+
+Document your project's dev startup command(s) here:
+
+```bash
+# How to start the dev environment
+{{DEV_START_COMMAND}}
+```
+
+### Running migrations (if applicable)
+
+Document your migration workflow here:
+
+```bash
+# How to run migrations
+{{MIGRATE_COMMAND}}
+```
+
+### Mandatory checks before any backend work
+
+| Situation | Action required |
+|-----------|----------------|
+| New migration added | Run migrations before starting server |
+| Shared types/schemas changed | Rebuild shared package before testing |
+| Backend returns unexpected data | Check shared build is up to date |
+| Fresh database rebuild | Document DB reset procedure here |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| **Frontend** | {{FRONTEND_FRAMEWORK}} |
+| **Backend** | {{BACKEND_FRAMEWORK}} |
+| **Database** | {{DATABASE}} |
+| **ORM** | {{ORM}} |
+| **Authentication** | {{AUTH_METHOD}} |
+| **Validation** | {{VALIDATION_LIB}} |
+| **File Storage** | {{STORAGE}} |
+| **Email** | {{EMAIL_PROVIDER}} |
+| **Cache / Queue** | {{CACHE}} |
+| **Hosting** | {{HOSTING}} |
+
+---
+
+## Project Structure
+
+```
+{{PROJECT_NAME}}/
+├── client/                          ← Frontend
+│   └── src/
+│       ├── components/
+│       │   ├── ui/              # Base components
+│       │   └── layout/          # Layout components
+│       ├── features/            # Feature-based modules
+│       ├── hooks/               # Custom hooks
+│       ├── store/               # State management
+│       ├── lib/                 # Shared utilities
+│       ├── router/              # Route definitions
+│       └── types/               # TypeScript interfaces
+├── server/                          ← Backend
+│   └── src/
+│       ├── config/              # env, constants, logger
+│       ├── middleware/          # auth, validate, error handler
+│       ├── db/
+│       │   ├── migrations/      # Database migrations
+│       │   └── seeds/           # Seed data
+│       ├── modules/             # Domain modules
+│       │   └── <module>/
+│       │       ├── <module>.controller.ts
+│       │       ├── <module>.routes.ts
+│       │       ├── <module>.queries.ts
+│       │       └── <module>.service.ts
+│       └── app.ts               # Express app setup
+├── shared/                          ← Shared types + validation
+└── docs/                            ← Documentation
+```
+
+---
+
+## Core Database Entities
+
+> Document your key entities here. This helps Claude write accurate queries and services.
+
+| Entity | Key Fields | Relationships |
+|--------|-----------|---------------|
+| {{ENTITY_1}} | {{FIELDS}} | {{RELATIONS}} |
+| {{ENTITY_2}} | {{FIELDS}} | {{RELATIONS}} |
+
+---
+
+## Business Rules — Never Skip These
+
+These are enforced in the **service layer**. Never rely solely on frontend validation.
+
+```
+{{BUSINESS_RULES}}
+```
+
+---
+
+## API Conventions
+
+Base URL: `/api/v1`
+
+- All list endpoints support: `?page=1&limit=20&search=&sortBy=createdAt&sortOrder=desc`
+- All write operations → write audit logs
+- HTTP status codes: `201` create, `200` update/get, `204` delete, `422` validation, `404` not found, `403` forbidden
+
+```json
+// Success
+{ "success": true, "data": {}, "message": "...", "pagination": {} }
+
+// Error
+{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "...", "fields": {} } }
+```
+
+---
+
+## Coding Conventions
+
+### General
+- Named exports throughout — no default exports
+- Never silent failures — all errors must be caught and surfaced
+- **Minimum viable implementation** — no features, abstractions, or "flexibility" beyond what was asked
+- Ask: "Would a senior engineer call this overcomplicated?" If yes, simplify before submitting.
+
+### Backend
+- Controllers use `try/catch` with `next(err)` on failure
+- Throw typed errors for known conditions — the central error handler serializes them
+- Controllers own business rule checks. Services handle multi-step operations. Queries are plain parameterized SQL — no business logic.
+- Auth layers: role gating + permission gating on every route
+- All inputs validated before any DB call
+- Soft delete only — never hard-delete
+- Never use `SELECT *` in raw SQL — always specify columns
+
+### Frontend
+- HTTP calls via a shared API instance
+- Query keys follow convention: `['resource-name']` for lists, `['resource-name', id]` for items
+- Forms use React Hook Form + Zod schema — no ad-hoc validation
+- Never store tokens or sensitive IDs in `localStorage`
+
+### Surgical Edits
+- When modifying existing code, don't "improve" adjacent code, comments, or formatting unless asked
+- If you notice unrelated dead code or issues, **mention them — don't fix them silently**
+- Every changed line should trace directly to the user's request
+- Remove imports/variables/functions that **your** changes made unused
+
+### Naming
+- Files: `camelCase.ts` for utilities, `PascalCase.tsx` for components
+- DB columns: `snake_case`
+- API routes: `kebab-case`
+- React components: `PascalCase`
+- Custom hooks: `useCamelCase`
+
+---
+
+## UI & Design Conventions
+
+| Token | Value |
+|-------|-------|
+| Primary | `{{PRIMARY_COLOR}}` |
+| Accent | `{{ACCENT_COLOR}}` |
+| Danger | `{{DANGER_COLOR}}` |
+| Success | `{{SUCCESS_COLOR}}` |
+| Warning | `{{WARNING_COLOR}}` |
+| Background | `{{BG_COLOR}}` |
+| Surface | `{{SURFACE_COLOR}}` |
+| Text Primary | `{{TEXT_PRIMARY}}` |
+| Text Muted | `{{TEXT_MUTED}}` |
+
+- Every status field uses a **coloured badge**, never plain text
+- Every list/table has a **meaningful empty state** with a primary action button
+- Every data-fetching component shows a **skeleton loader**, not a spinner
+- Form errors appear **inline below the field** in red, never as alerts
+
+---
+
+## Definition of Done
+
+A feature is complete when it has:
+
+- [ ] Working UI with loading, error, and empty states
+- [ ] Connected to real API (no mock/hardcoded data in production code)
+- [ ] Input validation on both frontend and backend
+- [ ] All business rules enforced in service layer
+- [ ] Role-based access enforced via middleware
+- [ ] Audit log written on all write operations
+- [ ] At least one unit test for core business logic
+- [ ] No `console.log` statements left in production paths
+- [ ] Success criteria were defined before implementation began
+- [ ] All changed lines trace directly to the feature request — no drive-by edits
+
+---
+
+## Never Do These
+
+- Never hard-delete any record — use `deleted_at` soft delete
+- Never skip backend validation — frontend validation alone is insufficient
+- Never expose password hashes, raw tokens, or internal IDs in API responses
+- Never assume when uncertain — ask before implementing
+- Never make unrequested changes to adjacent code, comments, or formatting
+- Never pick silently between interpretations — present them and ask
+- Never use `SELECT *` in raw SQL — always specify columns
+
+---
+
+*Last updated: {{LAST_UPDATED}} — Update this file whenever the stack, schema, or business rules change.*

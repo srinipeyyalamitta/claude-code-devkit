@@ -1,0 +1,124 @@
+{
+  "_description": "Doc Dependency Map — maps source files to documentation that must be reviewed when source changes. Read by doc-check.js hook and /docs-check skill.",
+  "_updated": "YYYY-MM-DD",
+  "mappings": [
+    {
+      "source": "server/src/modules/*/*.routes.ts",
+      "description": "API route definitions",
+      "staleDocs": [
+        "docs/api/openapi.json",
+        "docs/technical/api_conventions.md"
+      ],
+      "reason": "Route changes affect API surface — API spec and API conventions doc need review",
+      "check": "API documentation annotations present for every route handler"
+    },
+    {
+      "source": "server/src/modules/*/*.service.ts",
+      "description": "Business logic services",
+      "staleDocs": [
+        "docs/technical/system_overview.md"
+      ],
+      "reason": "Service changes may alter business rules — architecture docs need review",
+      "check": "JSDoc on every exported function"
+    },
+    {
+      "source": "server/src/modules/*/*.queries.ts",
+      "description": "SQL query files",
+      "staleDocs": [
+        "docs/technical/data_model.md"
+      ],
+      "reason": "Query changes may alter the effective data model — data model doc needs review",
+      "check": "Comment on each SQL query explaining returned columns"
+    },
+    {
+      "source": "server/src/db/migrations/*.sql",
+      "description": "Database migrations",
+      "staleDocs": [
+        "CLAUDE.md",
+        "docs/technical/data_model.md",
+        "docs/technical/database_migration_guide.md"
+      ],
+      "reason": "New migrations change the schema — migration count in CLAUDE.md, data model doc, and migration guide need review",
+      "check": "CLAUDE.md migration count matches migrations table; migration guide mentions the new table/columns"
+    },
+    {
+      "source": "server/src/middleware/*.ts",
+      "description": "Middleware",
+      "staleDocs": [
+        "docs/technical/middleware_lifecycle.md",
+        "docs/technical/authentication_flow.md"
+      ],
+      "reason": "Middleware changes affect request lifecycle — lifecycle doc and auth flow doc need review",
+      "check": "Middleware ordering documented; request state mutations explained"
+    },
+    {
+      "source": "server/src/config/env.ts",
+      "description": "Environment variable definitions",
+      "staleDocs": [
+        ".env.example",
+        "docs/support/infrastructure_reference.md",
+        "docs/support/deployment_sop.md"
+      ],
+      "reason": "New env vars need to exist in .env, .env.example, secrets store, and deployment docs",
+      "check": "Every required var in env.ts exists in .env.example; new vars documented"
+    },
+    {
+      "source": "server/src/app.ts",
+      "description": "App setup",
+      "staleDocs": [
+        "docs/technical/system_overview.md",
+        "docs/technical/frontend_architecture.md"
+      ],
+      "reason": "App setup changes affect system architecture — overview and frontend architecture docs need review",
+      "check": "Module list, middleware chain, and route prefixes documented"
+    },
+    {
+      "source": "shared/src/**/*.ts",
+      "description": "Shared schemas and types",
+      "staleDocs": [
+        "docs/technical/data_model.md",
+        "docs/technical/shared_package_build_contract.md",
+        "docs/api/openapi.json"
+      ],
+      "reason": "Shared schema changes affect validation contract, data model, and API types",
+      "check": "Shared package rebuilt; schema changes reflected in data model doc and API spec"
+    },
+    {
+      "source": "client/src/features/*/pages/*.tsx",
+      "description": "Page components",
+      "staleDocs": [
+        "client/src/help/content/*.md"
+      ],
+      "reason": "Page changes may affect help content — relevant help files need review for accuracy",
+      "check": "Help content still matches the actual UI workflow"
+    },
+    {
+      "source": "client/src/components/ui/*.tsx",
+      "description": "Shared UI components",
+      "staleDocs": [
+        "docs/technical/frontend_architecture.md"
+      ],
+      "reason": "UI component changes affect the component library — architecture doc needs review",
+      "check": "Component catalog up to date"
+    },
+    {
+      "source": "ecosystem.config.js",
+      "description": "Process manager config",
+      "staleDocs": [
+        "docs/support/infrastructure_reference.md",
+        "docs/support/operational_runbook.md"
+      ],
+      "reason": "Process manager config changes affect production process management — ops docs need review",
+      "check": "Process names, ports, and restart policies documented"
+    },
+    {
+      "source": ".github/workflows/deploy.yml",
+      "description": "CI/CD deployment pipeline",
+      "staleDocs": [
+        "docs/support/deployment_sop.md"
+      ],
+      "reason": "CI/CD changes affect deployment procedure — deployment SOP needs review",
+      "check": "Deployment SOP matches the actual CI/CD steps"
+    }
+  ]
+}
